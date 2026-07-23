@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이차함수 그래프</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #ffffff;
+    }
+
+    body {
+      padding: 20px;
+      font-family: Arial, "Malgun Gothic", sans-serif;
+    }
+
+    .app {
+      width: min(100%, 900px);
+      margin: 0 auto;
+    }
+
+    .control-panel {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 18px;
+      border: 1px solid #d5d5d5;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .formula {
+      margin-right: 8px;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 25px;
+      white-space: nowrap;
+    }
+
+    .formula-variable { font-style: italic; }
+
+    .formula sup {
+      font-size: 65%;
+      vertical-align: super;
+    }
+
+    .coefficient {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .coefficient label {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 21px;
+      font-style: italic;
+    }
+
+    .coefficient input {
+      width: 80px;
+      height: 42px;
+      padding: 5px 8px;
+      border: 1px solid #999999;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #000000;
+      font-size: 18px;
+      text-align: center;
+    }
+
+    .coefficient input:focus {
+      outline: 2px solid #444444;
+      outline-offset: 1px;
+    }
+
+    .control-button {
+      min-width: 125px;
+      height: 42px;
+      padding: 0 16px;
+      border: 1px solid #222222;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #000000;
+      font-family: Arial, "Malgun Gothic", sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .control-button:hover { background: #f2f2f2; }
+    .control-button:active { background: #e8e8e8; }
+
+    .equation-output {
+      width: 100%;
+      min-height: 31px;
+      margin-top: 0;
+      color: #000000;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .error-message {
+      font-family: Arial, "Malgun Gothic", sans-serif;
+      font-size: 16px;
+    }
+
+    .coordinate-wrapper {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+    }
+
+    #coordinate-plane {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .grid-line {
+      stroke: #dddddd;
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .axis-line {
+      stroke: #000000;
+      stroke-width: 2.6;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .axis-arrow { fill: #000000; }
+
+    .tick-label {
+      fill: #000000;
+      font-family: Arial, "Malgun Gothic", sans-serif;
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      user-select: none;
+    }
+
+    .origin-label {
+      fill: #000000;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 18px;
+      font-style: normal;
+      font-weight: 400;
+      text-anchor: end;
+      dominant-baseline: hanging;
+      user-select: none;
+    }
+
+    .axis-name {
+      fill: #000000;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 20px;
+      font-style: italic;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      user-select: none;
+    }
+
+    .quadratic-graph {
+      fill: none;
+      stroke: #d82424;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .special-point {
+      stroke: #ffffff;
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .vertex-point { fill: #7a35d0; }
+    .x-intercept-point { fill: #1468d4; }
+    .y-intercept-point { fill: #138a4a; }
+
+    .point-label {
+      font-family: Arial, "Malgun Gothic", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      dominant-baseline: middle;
+      user-select: none;
+    }
+
+    .vertex-label { fill: #5f259f; }
+    .x-intercept-label { fill: #0f55ad; }
+    .y-intercept-label { fill: #0f6f3c; }
+
+    @media (max-width: 650px) {
+      body { padding: 10px; }
+      .control-panel { gap: 10px; padding: 14px 10px; }
+      .control-row { gap: 9px; }
+      .formula { width: 100%; margin-right: 0; text-align: center; }
+      .coefficient input { width: 70px; }
+      .control-button { min-width: 110px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="control-panel" aria-label="이차함수 계수 입력">
+      <!-- 1줄: 이차함수와 a, b, c 입력 -->
+      <div class="control-row">
+        <div class="formula">
+          <span class="formula-variable">y</span>
+          =
+          <span class="formula-variable">a</span><span class="formula-variable">x</span><sup>2</sup>
+          +
+          <span class="formula-variable">b</span><span class="formula-variable">x</span>
+          +
+          <span class="formula-variable">c</span>
+        </div>
+
+        <div class="coefficient">
+          <label for="input-a">a</label>
+          <input id="input-a" type="number" value="1" step="any" aria-label="a의 값">
+        </div>
+
+        <div class="coefficient">
+          <label for="input-b">b</label>
+          <input id="input-b" type="number" value="0" step="any" aria-label="b의 값">
+        </div>
+
+        <div class="coefficient">
+          <label for="input-c">c</label>
+          <input id="input-c" type="number" value="0" step="any" aria-label="c의 값">
+        </div>
+      </div>
+
+      <!-- 2줄: 두 버튼 -->
+      <div class="control-row">
+        <button id="draw-button" class="control-button" type="button">그래프 그리기</button>
+        <button id="clear-button" class="control-button" type="button">그래프 지우기</button>
+      </div>
+
+      <!-- 3줄: 대입한 식 -->
+      <div class="control-row">
+        <div id="equation-output" class="equation-output" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div class="coordinate-wrapper">
+      <svg id="coordinate-plane" viewBox="0 0 760 760" xmlns="http://www.w3.org/2000/svg"
+           role="img" aria-label="마이너스 10부터 10까지의 좌표평면과 이차함수 그래프">
+        <defs>
+          <clipPath id="plot-clip">
+            <rect x="30" y="30" width="700" height="700"></rect>
+          </clipPath>
+        </defs>
+
+        <rect x="0" y="0" width="760" height="760" fill="#ffffff"></rect>
+        <g id="grid-layer"></g>
+        <g id="graph-layer" clip-path="url(#plot-clip)"></g>
+        <g id="axis-layer"></g>
+        <g id="label-layer"></g>
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const gridLayer = document.getElementById("grid-layer");
+    const graphLayer = document.getElementById("graph-layer");
+    const axisLayer = document.getElementById("axis-layer");
+    const labelLayer = document.getElementById("label-layer");
+    const inputA = document.getElementById("input-a");
+    const inputB = document.getElementById("input-b");
+    const inputC = document.getElementById("input-c");
+    const drawButton = document.getElementById("draw-button");
+    const clearButton = document.getElementById("clear-button");
+    const equationOutput = document.getElementById("equation-output");
+
+    const config = {
+      minX: -10,
+      maxX: 10,
+      minY: -10,
+      maxY: 10,
+      plotLeft: 30,
+      plotRight: 730,
+      plotTop: 30,
+      plotBottom: 730
+    };
+
+    const plotWidth = config.plotRight - config.plotLeft;
+    const plotHeight = config.plotBottom - config.plotTop;
+    const unitX = plotWidth / (config.maxX - config.minX);
+    const unitY = plotHeight / (config.maxY - config.minY);
+
+    function toSvgX(x) {
+      return config.plotLeft + (x - config.minX) * unitX;
+    }
+
+    function toSvgY(y) {
+      return config.plotBottom - (y - config.minY) * unitY;
+    }
+
+    function createSvgElement(tagName, attributes = {}) {
+      const element = document.createElementNS(SVG_NS, tagName);
+      for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, String(value));
+      }
+      return element;
+    }
+
+    function addLine(parent, x1, y1, x2, y2, className, extraAttributes = {}) {
+      const line = createSvgElement("line", {
+        x1, y1, x2, y2,
+        class: className,
+        ...extraAttributes
+      });
+      parent.appendChild(line);
+      return line;
+    }
+
+    function addText(parent, text, x, y, className, extraAttributes = {}) {
+      const textElement = createSvgElement("text", {
+        x, y,
+        class: className,
+        ...extraAttributes
+      });
+      textElement.textContent = text;
+      parent.appendChild(textElement);
+      return textElement;
+    }
+
+    function drawGrid() {
+      for (let xValue = config.minX; xValue <= config.maxX; xValue++) {
+        const svgX = toSvgX(xValue);
+        addLine(gridLayer, svgX, config.plotTop, svgX, config.plotBottom, "grid-line");
+      }
+
+      for (let yValue = config.minY; yValue <= config.maxY; yValue++) {
+        const svgY = toSvgY(yValue);
+        addLine(gridLayer, config.plotLeft, svgY, config.plotRight, svgY, "grid-line");
+      }
+    }
+
+    function drawAxes() {
+      const originX = toSvgX(0);
+      const originY = toSvgY(0);
+
+      addLine(axisLayer, config.plotLeft, originY, config.plotRight, originY, "axis-line");
+      addLine(axisLayer, originX, config.plotBottom, originX, config.plotTop, "axis-line");
+
+      const arrowLength = 13;
+      const arrowHalfWidth = 6;
+
+      const xArrow = createSvgElement("polygon", {
+        points: [
+          `${config.plotRight},${originY}`,
+          `${config.plotRight - arrowLength},${originY - arrowHalfWidth}`,
+          `${config.plotRight - arrowLength},${originY + arrowHalfWidth}`
+        ].join(" "),
+        class: "axis-arrow"
+      });
+      axisLayer.appendChild(xArrow);
+
+      const yArrow = createSvgElement("polygon", {
+        points: [
+          `${originX},${config.plotTop}`,
+          `${originX - arrowHalfWidth},${config.plotTop + arrowLength}`,
+          `${originX + arrowHalfWidth},${config.plotTop + arrowLength}`
+        ].join(" "),
+        class: "axis-arrow"
+      });
+      axisLayer.appendChild(yArrow);
+    }
+
+    function drawLabels() {
+      const originX = toSvgX(0);
+      const originY = toSvgY(0);
+
+      for (let xValue = -9; xValue <= 9; xValue++) {
+        if (xValue === 0) continue;
+        addText(labelLayer, String(xValue), toSvgX(xValue), originY + 19, "tick-label");
+      }
+
+      for (let yValue = -9; yValue <= 9; yValue++) {
+        if (yValue === 0) continue;
+        addText(labelLayer, String(yValue), originX - 12, toSvgY(yValue), "tick-label", {
+          "text-anchor": "end"
+        });
+      }
+
+      addText(labelLayer, "O", originX - 8, originY + 7, "origin-label");
+
+      addText(labelLayer, "x", toSvgX(10), originY + 20, "axis-name");
+
+      addText(labelLayer, "y", originX - 13, toSvgY(10), "axis-name", {
+        "text-anchor": "end"
+      });
+    }
+
+    function clearGraph() {
+      graphLayer.replaceChildren();
+      equationOutput.classList.remove("error-message");
+      equationOutput.textContent = "";
+    }
+
+    function showError(message) {
+      equationOutput.classList.add("error-message");
+      equationOutput.textContent = message;
+    }
+
+    function isInsidePlot(x, y) {
+      return (
+        x >= config.minX && x <= config.maxX &&
+        y >= config.minY && y <= config.maxY
+      );
+    }
+
+    function formatNumber(value) {
+      const rounded = Math.abs(value) < 1e-10 ? 0 : Math.round(value * 100) / 100;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function estimateLabelBox(text, x, y, anchor) {
+      const width = Math.max(42, text.length * 8.2);
+      const height = 22;
+      let left = x;
+
+      if (anchor === "end") left = x - width;
+      if (anchor === "middle") left = x - width / 2;
+
+      return {
+        left,
+        right: left + width,
+        top: y - height / 2,
+        bottom: y + height / 2
+      };
+    }
+
+    function boxesOverlap(a, b, padding = 5) {
+      return !(
+        a.right + padding < b.left ||
+        a.left - padding > b.right ||
+        a.bottom + padding < b.top ||
+        a.top - padding > b.bottom
+      );
+    }
+
+    function clampLabelPosition(x, y, box, anchor) {
+      let adjustedX = x;
+      let adjustedY = y;
+
+      if (box.left < config.plotLeft + 4) {
+        adjustedX += config.plotLeft + 4 - box.left;
+      }
+      if (box.right > config.plotRight - 4) {
+        adjustedX -= box.right - (config.plotRight - 4);
+      }
+      if (box.top < config.plotTop + 4) {
+        adjustedY += config.plotTop + 4 - box.top;
+      }
+      if (box.bottom > config.plotBottom - 4) {
+        adjustedY -= box.bottom - (config.plotBottom - 4);
+      }
+
+      return { x: adjustedX, y: adjustedY, anchor };
+    }
+
+    function chooseLabelPosition(point, occupiedBoxes) {
+      const baseX = toSvgX(point.x);
+      const baseY = toSvgY(point.y);
+
+      const candidates = [
+        { dx: 12, dy: -16, anchor: "start" },
+        { dx: -12, dy: -16, anchor: "end" },
+        { dx: 12, dy: 18, anchor: "start" },
+        { dx: -12, dy: 18, anchor: "end" },
+        { dx: 0, dy: -25, anchor: "middle" },
+        { dx: 0, dy: 27, anchor: "middle" },
+        { dx: 22, dy: 0, anchor: "start" },
+        { dx: -22, dy: 0, anchor: "end" }
+      ];
+
+      for (const candidate of candidates) {
+        let x = baseX + candidate.dx;
+        let y = baseY + candidate.dy;
+        let box = estimateLabelBox(point.label, x, y, candidate.anchor);
+        const adjusted = clampLabelPosition(x, y, box, candidate.anchor);
+        x = adjusted.x;
+        y = adjusted.y;
+        box = estimateLabelBox(point.label, x, y, candidate.anchor);
+
+        if (!occupiedBoxes.some(existing => boxesOverlap(box, existing))) {
+          return { x, y, anchor: candidate.anchor, box };
+        }
+      }
+
+      /* 후보가 모두 겹치면 점에서 조금 더 멀리 떨어진 위치를 사용합니다. */
+      for (let ring = 2; ring <= 5; ring++) {
+        for (const candidate of candidates) {
+          let x = baseX + candidate.dx * ring;
+          let y = baseY + candidate.dy * ring;
+          let box = estimateLabelBox(point.label, x, y, candidate.anchor);
+          const adjusted = clampLabelPosition(x, y, box, candidate.anchor);
+          x = adjusted.x;
+          y = adjusted.y;
+          box = estimateLabelBox(point.label, x, y, candidate.anchor);
+
+          if (!occupiedBoxes.some(existing => boxesOverlap(box, existing))) {
+            return { x, y, anchor: candidate.anchor, box };
+          }
+        }
+      }
+
+      const fallbackX = Math.min(config.plotRight - 8, baseX + 12);
+      const fallbackY = Math.min(config.plotBottom - 12, baseY + 18);
+      const fallbackBox = estimateLabelBox(point.label, fallbackX, fallbackY, "start");
+      return { x: fallbackX, y: fallbackY, anchor: "start", box: fallbackBox };
+    }
+
+    function renderSpecialPoints(points) {
+      const uniquePoints = [];
+
+      /* 같은 좌표가 여러 역할을 할 때는 점과 좌표를 한 번만 표시합니다. */
+      for (const point of points) {
+        if (!isInsidePlot(point.x, point.y)) continue;
+
+        const duplicate = uniquePoints.some(existing =>
+          Math.abs(existing.x - point.x) < 1e-8 &&
+          Math.abs(existing.y - point.y) < 1e-8
+        );
+
+        if (!duplicate) uniquePoints.push(point);
+      }
+
+      const occupiedBoxes = [];
+
+      for (const point of uniquePoints) {
+        const circle = createSvgElement("circle", {
+          cx: toSvgX(point.x),
+          cy: toSvgY(point.y),
+          r: 6,
+          class: `special-point ${point.pointClass}`
+        });
+        graphLayer.appendChild(circle);
+
+        const position = chooseLabelPosition(point, occupiedBoxes);
+        occupiedBoxes.push(position.box);
+
+        addText(
+          graphLayer,
+          point.label,
+          position.x,
+          position.y,
+          `point-label ${point.labelClass}`,
+          { "text-anchor": position.anchor }
+        );
+      }
+    }
+
+    function drawSpecialPoints(a, b, c) {
+      const points = [];
+      const vertexX = -b / (2 * a);
+      const vertexY = a * vertexX * vertexX + b * vertexX + c;
+
+      points.push({
+        x: vertexX,
+        y: vertexY,
+        pointClass: "vertex-point",
+        labelClass: "vertex-label",
+        label: `(${formatNumber(vertexX)}, ${formatNumber(vertexY)})`
+      });
+
+      points.push({
+        x: 0,
+        y: c,
+        pointClass: "y-intercept-point",
+        labelClass: "y-intercept-label",
+        label: `(0, ${formatNumber(c)})`
+      });
+
+      const discriminant = b * b - 4 * a * c;
+
+      if (discriminant >= -1e-10) {
+        if (Math.abs(discriminant) <= 1e-10) {
+          const root = -b / (2 * a);
+          points.push({
+            x: root,
+            y: 0,
+            pointClass: "x-intercept-point",
+            labelClass: "x-intercept-label",
+            label: `(${formatNumber(root)}, 0)`
+          });
+        } else {
+          const sqrtD = Math.sqrt(discriminant);
+          const root1 = (-b - sqrtD) / (2 * a);
+          const root2 = (-b + sqrtD) / (2 * a);
+
+          [Math.min(root1, root2), Math.max(root1, root2)].forEach(root => {
+            points.push({
+              x: root,
+              y: 0,
+              pointClass: "x-intercept-point",
+              labelClass: "x-intercept-label",
+              label: `(${formatNumber(root)}, 0)`
+            });
+          });
+        }
+      }
+
+      renderSpecialPoints(points);
+    }
+
+    function drawQuadratic(a, b, c) {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) {
+        showError("a, b, c에는 숫자를 입력해야 합니다.");
+        return;
+      }
+
+      if (a === 0) {
+        graphLayer.replaceChildren();
+        showError("이차함수에서 a는 0이 될 수 없습니다.");
+        return;
+      }
+
+      graphLayer.replaceChildren();
+      equationOutput.classList.remove("error-message");
+
+      const path = createSvgElement("path", { class: "quadratic-graph" });
+      const step = 0.01;
+      let pathData = "";
+      let isDrawing = false;
+
+      for (let x = config.minX; x <= config.maxX + step / 2; x += step) {
+        const y = a * x * x + b * x + c;
+
+        if (!Number.isFinite(y) || y < config.minY || y > config.maxY) {
+          isDrawing = false;
+          continue;
+        }
+
+        const svgX = toSvgX(x);
+        const svgY = toSvgY(y);
+
+        if (!isDrawing) {
+          pathData += `M ${svgX} ${svgY} `;
+          isDrawing = true;
+        } else {
+          pathData += `L ${svgX} ${svgY} `;
+        }
+      }
+
+      path.setAttribute("d", pathData.trim());
+      graphLayer.appendChild(path);
+
+      drawSpecialPoints(a, b, c);
+
+      equationOutput.textContent = "y = " + formatQuadraticEquation(a, b, c);
+    }
+
+    function formatQuadraticEquation(a, b, c) {
+      const squared = "\u00B2";
+      let expression = "";
+
+      if (a === 1) {
+        expression = "x" + squared;
+      } else if (a === -1) {
+        expression = "-x" + squared;
+      } else {
+        expression = String(a) + "x" + squared;
+      }
+
+      if (b !== 0) {
+        if (b > 0) {
+          expression += b === 1 ? " + x" : " + " + String(b) + "x";
+        } else {
+          expression += b === -1 ? " - x" : " - " + String(Math.abs(b)) + "x";
+        }
+      }
+
+      if (c !== 0) {
+        expression += c > 0 ? " + " + String(c) : " - " + String(Math.abs(c));
+      }
+
+      return expression;
+    }
+
+    function readCoefficientsAndDraw() {
+      const aText = inputA.value.trim();
+      const bText = inputB.value.trim();
+      const cText = inputC.value.trim();
+
+      if (aText === "" || bText === "" || cText === "") {
+        graphLayer.replaceChildren();
+        showError("a, b, c의 값을 모두 입력해 주세요.");
+        return;
+      }
+
+      drawQuadratic(Number(aText), Number(bText), Number(cText));
+    }
+
+    drawButton.addEventListener("click", readCoefficientsAndDraw);
+    clearButton.addEventListener("click", clearGraph);
+
+    [inputA, inputB, inputC].forEach(function(input) {
+      input.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") readCoefficientsAndDraw();
+      });
+    });
+
+    drawGrid();
+    drawAxes();
+    drawLabels();
+    drawQuadratic(1, 0, 0);
+  </script>
+</body>
+</html>
